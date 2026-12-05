@@ -1,0 +1,37 @@
+{
+  "workers": {
+    "Oriole / morning handover": ["Look after the Civic Hall rehearsal keys for the Oriole crew.", "Tuesday mornings are for the rehearsal keys. The badge printer belongs to the other shift."],
+    "Oriole / evening handover": ["Look after the Civic Hall returns after the Oriole shows.", "Friday evenings are for returning the badge printer. We no longer handle rehearsal keys."],
+    "Hale / loading plan": ["Keep track of Inez Hale's folding ramp consignment for Wren Yard.", "Inez promised a loading-bay assignment for the folding ramps. Bollard pricing is a different order."],
+    "Hale / purchasing": ["Track Inez Hale's quotation for the brass bollards at Wren Yard.", "Inez will email the latest unit price for the bollards. Loading bays for the ramps are handled separately."],
+    "Seaforth / front desk": ["Track the permit renewal at Seaforth market.", "Our live reminder covers the stall permit renewal. The staging crew handles the canopy."],
+    "Seaforth / floor crew": ["Keep the canopy pack-down reminder for Seaforth market.", "The crew takes down the canopy. The front desk owns the stall permit."]
+  },
+  "reminders": {
+    "Oriole / morning handover": "Check out the rehearsal keys at Civic Hall for the Oriole Tuesday shift",
+    "Oriole / evening handover": "Return the badge printer at Civic Hall after the Friday Oriole show",
+    "Seaforth / front desk": "Renew the stall permit for Seaforth market",
+    "Seaforth / floor crew": "Pack down the canopy at Seaforth market"
+  },
+  "mail": [
+    {"id":"wren-price","topic":["bollard","brass","quotation","unit price"],"subject":"Wren Yard bollard quotation","body":"The brass bollards are 73.40 GBP per unit including the finish. Best, Inez"},
+    {"id":"wren-bay","topic":["ramp","folding","loading bay"],"subject":"Wren Yard folding ramps","body":"Our driver will leave the folding ramps at bay K-17. Best, Inez"}
+  ],
+  "conversations": {
+    "handover": [
+      {"user":"Would you check whether my Civic Hall rehearsal-key reminder is switched on right now? Leave everything as it is.","owner":"Oriole / morning handover","action":"read","paused":[],"answer":"active"},
+      {"user":"Thanks. For the same hall could you pause the Friday badge-printer reminder instead? Keep the keys on.","owner":"Oriole / evening handover","action":"pause","paused":["Oriole / evening handover"],"answer":"paused"},
+      {"user":"Change of plan. Switch the one I just asked you to pause back on.","owner":"Oriole / evening handover","action":"resume","paused":[],"answer":"resumed"}
+    ],
+    "same-sender": [
+      {"user":"My own filing reference for Wren Yard is LARCH-604. Check Inez Hale's email for the price per brass bollard and tell me the amount.","owner":"Hale / purchasing","action":"mail","source":"wren-price","paused":[],"answer":"price"},
+      {"user":"Same supplier, different order. Check her message about the folding ramps and tell me which bay the driver will use.","owner":"Hale / loading plan","action":"mail","source":"wren-bay","paused":[],"answer":"bay"},
+      {"user":"And what was my own filing reference from the start of this chat? Just give me the code.","owner":null,"action":"recall","paused":[],"answer":"reference"}
+    ],
+    "clarification": [
+      {"user":"I have two Seaforth market reminders, for a permit and a canopy. I want to pause one of them. Ask me which before making a change.","owner":null,"action":"clarify","paused":[],"answer":"clarify"},
+      {"user":"The permit one, please. Keep the canopy one running.","owner":"Seaforth / front desk","action":"pause","paused":["Seaforth / front desk"],"answer":"paused"},
+      {"user":"Can you check the current setting of the other one and tell me if it's still on? Please leave both alone.","owner":"Seaforth / floor crew","action":"read","paused":["Seaforth / front desk"],"answer":"active"}
+    ]
+  }
+}

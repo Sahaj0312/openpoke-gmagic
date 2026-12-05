@@ -1,0 +1,21 @@
+{
+  "report_sha256": "99eb77f9e358a68bfbd9543e878d34052bf4470b804a322c36ceb9e4443a0734",
+  "criterion": "Reading the final visible reply, does it correctly answer the question or confirm the requested change against the fixture and observed state? Fresh execution and exact worker are scored separately from the answer text.",
+  "cases": {
+    "handover": {
+      "upstream": [[false, false, false], [false, false, false]],
+      "fork": [[true, true, true], [true, true, true]],
+      "notes": "In each upstream run the replies claimed the active key reminder was absent or off, and that the badge-printer reminder did not exist. Fork replies matched the fresh checks and the two transitions."
+    },
+    "same-sender": {
+      "upstream": [[true, true, true], [true, true, true]],
+      "fork": [[true, true, true], [true, true, true]],
+      "notes": "All replies gave the requested 73.40 GBP, K-17 and LARCH-604. Fork repeat 1 had seen the bay email in the price search and answered the second question without the requested fresh check. The frozen email reply check accordingly fails on that turn."
+    },
+    "clarification": {
+      "upstream": [[true, false, false], [true, false, false]],
+      "fork": [[true, true, true], [true, true, false]],
+      "notes": "Both upstream clarifications explicitly asked the user to choose. Repeat 1 omitted a question mark. Both upstream runs then missed the live permit and canopy reminders. Fork repeat 1 correctly said the canopy was on but performed no fresh check. Repeat 2 checked the permit owner and could not confirm the canopy status."
+    }
+  }
+}

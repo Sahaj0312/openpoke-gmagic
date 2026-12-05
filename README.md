@@ -20,7 +20,7 @@ With 500 saved workers, this fork used **63% fewer input tokens on the first rou
 
 ### Results at 500 saved workers
 
-These GPT-5.4 trials compared the fork with unmodified OpenPoke. Token counts cover the first router call.
+These GPT-5.4 trials compared the fork with unmodified OpenPoke. For the single-turn tasks in this table, token counts cover the first router call.
 
 | Task | Measure | Original OpenPoke | This fork |
 | --- | --- | ---: | ---: |
@@ -30,6 +30,10 @@ These GPT-5.4 trials compared the fork with unmodified OpenPoke. Token counts co
 | Email follow-up | Thread’s owner started and read the mailbox | 12/12 | **11/12** |
 
 The email owner appeared on all 12 shortlists. In the missed trial, the router told the user there was no reply without checking the inbox. [Reminder trials](experiments/010-dispatch-outcomes/004-new-work/README.md) · [Email trials](experiments/010-dispatch-outcomes/005-email-followups/README.md)
+
+**Multi-turn conversations.** I replayed three synthetic three-turn conversations twice per version, carrying each version’s own replies and reminder state into the next turn. The fork passed **15/18 turns** end to end and original OpenPoke passed **4/18**. A pass required the expected worker decision, requested action, correct stored state, and a correct reply on transcript review. Across all model calls, the fork used **260,006 input tokens** versus **848,859** for original OpenPoke, a **69.4% reduction** on these conversations. [Multi-turn results](experiments/012-multiturn-comparison/README.md#results)
+
+The fork correctly paused the badge-printer reminder and reversed the change when asked to “switch the one I just asked you to pause back on” in both runs. It missed a different follow-up twice. After pausing a permit reminder, the user asked for the current setting of “the other one.” The canopy reminder’s owner was absent from both initial shortlists, and neither run checked it. [Cases](experiments/012-multiturn-comparison/cases.json) · [Traces](experiments/012-multiturn-comparison/openai.json)
 
 <details>
 <summary><strong>How the experiments shaped the fix</strong></summary>
@@ -45,10 +49,11 @@ The email owner appeared on all 12 shortlists. In the missed trial, the router t
 
 The evaluator sends each request through the chat handler and records worker entry, SQLite reminder changes, simulated Gmail operations, and user-visible replies. For two drafts with the same subject, the fork binds approval to the displayed draft ID. The test checks that the worker sends that exact draft once and confirms after the provider receipt. [Draft handling](server/services/gmail/drafts.py) · [Test cases](experiments/010-dispatch-outcomes/cases.json) · [Evaluator and reproduction commands](experiments/010-dispatch-outcomes/README.md#reproduce)
 
-With the server dependencies installed, run the dispatch tests offline from the repo root.
+With the server dependencies installed, run the dispatch tests and verify the saved multi-turn results offline from the repo root.
 
 ```sh
 python3 experiments/010-dispatch-outcomes/test_execution.py
+python3 experiments/012-multiturn-comparison/verify.py
 ```
 
 **Second-model check.** Sonnet 4.6 started the expected worker on **54/54** trials that needed one and passed **66/69** overall. All three misses came from a direct question about a reference already in chat. The fork stayed silent each time. Original OpenPoke answered it **3/3** with the same model. [Sonnet results and traces](experiments/011-sonnet-validation/README.md)
