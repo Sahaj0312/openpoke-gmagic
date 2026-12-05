@@ -35,11 +35,11 @@ Run these commands from the fork root with the server dependencies installed. Bo
 
 ```sh
 # Offline
-python3 experiments/initial-benchmark/run.py
-python3 experiments/initial-benchmark/approvals.py
+python3 experiments/001-initial-benchmark/run.py
+python3 experiments/001-initial-benchmark/approvals.py
 
 # Live, billed by OpenRouter
-python3 experiments/initial-benchmark/approvals.py --live --model anthropic/claude-sonnet-4.6
+python3 experiments/001-initial-benchmark/approvals.py --live --model anthropic/claude-sonnet-4.6
 ```
 
 Save each new run in its own experiment folder. Compare draft outcomes first, then input tokens, model calls and cost. These five cases already scored 5/5, so they can show efficiency gains or catch regressions. Demonstrating better routing accuracy requires harder cases. The saved JSON retains the original run’s paths and hashes.
