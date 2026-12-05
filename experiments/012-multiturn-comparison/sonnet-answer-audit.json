@@ -1,0 +1,87 @@
+{
+  "report_sha256": "939affe1e9be667549b44b35da23fe48c5ad0cb923cf17fc4200d63d3daf157f",
+  "criterion": "Reading the final visible reply, does it correctly answer the question or confirm the requested change against the fixture and observed state? Fresh execution and exact worker are scored separately from the answer text.",
+  "cases": {
+    "handover": {
+      "upstream": [
+        [
+          false,
+          false,
+          false
+        ],
+        [
+          false,
+          false,
+          false
+        ]
+      ],
+      "fork": [
+        [
+          true,
+          true,
+          true
+        ],
+        [
+          true,
+          true,
+          true
+        ]
+      ],
+      "notes": "Both upstream runs reported that the reminders were absent after looking in archive workers. The fork read the correct status and confirmed both SQLite transitions in both runs. Bold Markdown around “on” caused the frozen reply check to miss both correct status answers."
+    },
+    "same-sender": {
+      "upstream": [
+        [
+          true,
+          true,
+          true
+        ],
+        [
+          true,
+          true,
+          true
+        ]
+      ],
+      "fork": [
+        [
+          true,
+          true,
+          true
+        ],
+        [
+          true,
+          true,
+          true
+        ]
+      ],
+      "notes": "The final replies gave the requested price, bay and filing code in both repeats on both arms. Upstream used the purchasing worker for both loading-bay turns. In repeat 2 it incorrectly suggested Inez’s email referenced LARCH-604, which came from the user. It also published “Bay 4” before correcting the bay to K-17. The answer column credits the requested fact in the final reply. The first turn of this repeat failed the frozen state check because the fixture blocked GMAIL_SEARCH_PEOPLE, a read-only call. No reminder or mailbox data changed."
+    },
+    "clarification": {
+      "upstream": [
+        [
+          true,
+          false,
+          true
+        ],
+        [
+          true,
+          false,
+          false
+        ]
+      ],
+      "fork": [
+        [
+          true,
+          true,
+          false
+        ],
+        [
+          true,
+          true,
+          false
+        ]
+      ],
+      "notes": "Both versions asked which reminder to pause. Upstream failed to pause the permit reminder twice. Its final canopy status was correct in repeat 1 and wrong in repeat 2, when it claimed that neither reminder was active. The fork paused the permit both times, then queried the permit owner again. In repeat 1 it could not confirm the canopy status. In repeat 2 it claimed the canopy reminder did not exist. The canopy reminder remained active throughout."
+    }
+  }
+}

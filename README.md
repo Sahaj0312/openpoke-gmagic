@@ -31,9 +31,14 @@ These GPT-5.4 trials compared the fork with unmodified OpenPoke. For the single-
 
 The email owner appeared on all 12 shortlists. In the missed trial, the router told the user there was no reply without checking the inbox. [Reminder trials](experiments/010-dispatch-outcomes/004-new-work/README.md) · [Email trials](experiments/010-dispatch-outcomes/005-email-followups/README.md)
 
-**Multi-turn conversations.** I replayed three synthetic three-turn conversations twice per version, carrying each version’s own replies and reminder state into the next turn. The fork passed **15/18 turns** end to end and original OpenPoke passed **4/18**. A pass required the expected worker decision, requested action, correct stored state, and a correct reply on transcript review. Across all model calls, the fork used **260,006 input tokens** versus **848,859** for original OpenPoke, a **69.4% reduction** on these conversations. [Multi-turn results](experiments/012-multiturn-comparison/README.md#results)
+**Multi-turn conversations.** Three synthetic conversations tested whether the router could follow a change of subject or undo a previous action. Each version kept its own chat and worker history. A turn passed end to end when the expected worker decision, requested action, stored state, and reviewed final answer were all correct.
 
-The fork correctly paused the badge-printer reminder and reversed the change when asked to “switch the one I just asked you to pause back on” in both runs. It missed a different follow-up twice. After pausing a permit reminder, the user asked for the current setting of “the other one.” The canopy reminder’s owner was absent from both initial shortlists, and neither run checked it. [Cases](experiments/012-multiturn-comparison/cases.json) · [Traces](experiments/012-multiturn-comparison/openai.json)
+| Model and completed conversation pairs | Correct answer, upstream → fork | End-to-end pass, upstream → fork | Fewer input tokens across all calls |
+| --- | ---: | ---: | ---: |
+| GPT-5.4, 6/6 pairs | 8/18 → **17/18** | 4/18 → **15/18** | 69.4% |
+| Claude Sonnet 4.6, 6/6 pairs | 9/18 → **16/18** | 5/18 → **16/18** | 77.5% |
+
+Both models on the fork correctly paused the badge-printer reminder and reversed the change in both repeats. In all four runs across the two models, the fork missed the canopy worker when the user asked for the current setting of “the other one” after pausing the permit reminder. [Multi-turn results and traces](experiments/012-multiturn-comparison/README.md#results)
 
 <details>
 <summary><strong>How the experiments shaped the fix</strong></summary>
@@ -54,9 +59,10 @@ With the server dependencies installed, run the dispatch tests and verify the sa
 ```sh
 python3 experiments/010-dispatch-outcomes/test_execution.py
 python3 experiments/012-multiturn-comparison/verify.py
+python3 experiments/012-multiturn-comparison/verify.py --sonnet
 ```
 
-**Second-model check.** Sonnet 4.6 started the expected worker on **54/54** trials that needed one and passed **66/69** overall. All three misses came from a direct question about a reference already in chat. The fork stayed silent each time. Original OpenPoke answered it **3/3** with the same model. [Sonnet results and traces](experiments/011-sonnet-validation/README.md)
+**Separate single-turn Sonnet check.** Sonnet 4.6 started the expected worker on **54/54** trials that needed one and passed **66/69** overall. All three misses came from a direct question about a reference already in chat. The fork stayed silent each time. Original OpenPoke answered it **3/3** with the same model. [Sonnet results and traces](experiments/011-sonnet-validation/README.md)
 
 ## Requirements
 - Python 3.10+
@@ -66,7 +72,7 @@ python3 experiments/012-multiturn-comparison/verify.py
 ## Quickstart
 1. **Clone and enter the repo.**
    ```bash
-   git clone --branch work/agent-overload https://github.com/Sahaj0312/openpoke-gmagic.git
+   git clone https://github.com/Sahaj0312/openpoke-gmagic.git
    cd openpoke-gmagic
    ```
 2. **Create a shared env file.** Copy the template and open it in your editor:

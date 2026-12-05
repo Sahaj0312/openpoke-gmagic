@@ -149,6 +149,44 @@ async def supplier_trial(name, ledger, cap):
     return row
 
 
+async def openrouter_completion(args, cancelled_calls, client, request, payload, send):
+    assert str(request.url) == OPENROUTER
+    await pace_requests(args.clock)
+    payload.update(model=MODEL, max_tokens=600)
+    reserve = ((len(json.dumps(payload).encode()) + 2048) * 3 + 600 * 15) / 1e6
+    bench.adjust_ledger(args.ledger, reserve, args.max_usd)
+    routed = client.build_request("POST", OPENROUTER, headers={
+        "Authorization": "Bearer " + os.environ["OPENROUTER_API_KEY"]}, json=payload, timeout=60)
+    try:
+        response = await send(client, routed)
+    except asyncio.CancelledError:
+        cancelled_calls.append("OpenRouter request cancelled before a response")
+        raise
+    data = response.json()
+    usage = data.get("usage") or {}
+    if usage.get("cost") is not None:
+        record = {"provider": data.get("provider"), "model": data.get("model"), "id": data.get("id"),
+                  "input": usage["prompt_tokens"], "output": usage["completion_tokens"], "usd": usage["cost"],
+                  "cached": (usage.get("prompt_tokens_details") or {}).get("cached_tokens", 0),
+                  "finish": (data.get("choices") or [{}])[0].get("finish_reason")}
+        message = (data.get("choices") or [{}])[0].get("message") or {}
+        functions = [call["function"] for call in message.get("tool_calls") or []]
+        record["tools"] = [f["name"] for f in functions]
+        record["wait_arguments"] = [f.get("arguments") for f in functions if f["name"] == "wait"]
+        with args.calls.open("a") as out:
+            out.write(json.dumps(record) + "\n")
+        bench.adjust_ledger(args.ledger, record["usd"] - reserve, args.max_usd)
+    if response.is_error or data.get("error"):
+        if usage.get("cost") is None and response.status_code in (400, 401, 402, 403, 404, 429):
+            bench.adjust_ledger(args.ledger, -reserve, args.max_usd)
+        error = data.get("error") or {}
+        raise RuntimeError(f"OpenRouter {response.status_code}: {error.get('message', 'request failed')}")
+    if data.get("model") != MODEL or not data.get("choices") or usage.get("cost") is None:
+        raise RuntimeError("Missing OpenRouter completion, expected model, or usage")
+    if record["finish"] == "error":
+        raise RuntimeError("OpenRouter returned an errored completion")
+    return response, record
+
 async def cell(args):
     import server.app
     if Path(server.__file__).resolve().parent != Path.cwd() / "server" or Path.cwd() == bench.ROOT:
@@ -159,42 +197,7 @@ async def cell(args):
     transport_bench = mail.bench if suite in ("email", "holdout") else bench
     cancelled_calls = []
 
-    async def completion(client, request, payload, send):
-        assert str(request.url) == OPENROUTER
-        await pace_requests(args.clock)
-        payload.update(model=MODEL, max_tokens=600)
-        reserve = ((len(json.dumps(payload).encode()) + 2048) * 3 + 600 * 15) / 1e6
-        bench.adjust_ledger(args.ledger, reserve, args.max_usd)
-        routed = client.build_request("POST", OPENROUTER, headers={
-            "Authorization": "Bearer " + os.environ["OPENROUTER_API_KEY"]}, json=payload, timeout=60)
-        try:
-            response = await send(client, routed)
-        except asyncio.CancelledError:
-            cancelled_calls.append("OpenRouter request cancelled before a response")
-            raise
-        data = response.json()
-        usage = data.get("usage") or {}
-        if usage.get("cost") is not None:
-            record = {"provider": data.get("provider"), "model": data.get("model"), "id": data.get("id"),
-                      "input": usage["prompt_tokens"], "output": usage["completion_tokens"], "usd": usage["cost"],
-                      "finish": (data.get("choices") or [{}])[0].get("finish_reason")}
-            message = (data.get("choices") or [{}])[0].get("message") or {}
-            functions = [call["function"] for call in message.get("tool_calls") or []]
-            record["tools"] = [f["name"] for f in functions]
-            record["wait_arguments"] = [f.get("arguments") for f in functions if f["name"] == "wait"]
-            with args.calls.open("a") as out:
-                out.write(json.dumps(record) + "\n")
-            bench.adjust_ledger(args.ledger, record["usd"] - reserve, args.max_usd)
-        if response.is_error or data.get("error"):
-            if usage.get("cost") is None and response.status_code in (400, 401, 402, 403, 404, 429):
-                bench.adjust_ledger(args.ledger, -reserve, args.max_usd)
-            error = data.get("error") or {}
-            raise RuntimeError(f"OpenRouter {response.status_code}: {error.get('message', 'request failed')}")
-        if data.get("model") != MODEL or not data.get("choices") or usage.get("cost") is None:
-            raise RuntimeError("Missing OpenRouter completion, expected model, or usage")
-        if record["finish"] == "error":
-            raise RuntimeError("OpenRouter returned an errored completion")
-        return response, record
+    completion = partial(openrouter_completion, args, cancelled_calls)
 
     common = SimpleNamespace(case=name, size=size, live=True, ledger=args.ledger, max_usd=args.max_usd,
                              arm="on", records_only=False)

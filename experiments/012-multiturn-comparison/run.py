@@ -136,7 +136,7 @@ def score(turn, row, initial):
             "state": state_ok, "reply": reply_ok}
 
 
-async def cell(case, ledger, fixture_only):
+async def cell(case, ledger, fixture_only, *, completion=None):
     import server
     if Path(server.__file__).resolve().parent != Path.cwd() / "server" or Path.cwd() == ROOT:
         raise RuntimeError("An isolated copy of the server is required")
@@ -181,6 +181,10 @@ async def cell(case, ledger, fixture_only):
             if not row["usage"]:
                 shown = scale.first_request(payload)["shortlist"]
                 row["initial_roster"] = {"shown": len(shown), "expected_owner_shown": turn["owner"] in shown}
+            if completion is not None:
+                response, usage = await completion(client, request, payload, raw_send)
+                row["usage"].append(usage)
+                return response
             payload.update(model=bench.MODEL, max_completion_tokens=600)
             reserve = ((len(json.dumps(payload).encode()) + 2048) * 2.50 + 600 * 15) / 1e6
             bench.adjust_ledger(ledger, reserve, LIMIT_USD)
